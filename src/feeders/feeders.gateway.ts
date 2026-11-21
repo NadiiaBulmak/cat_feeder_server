@@ -215,7 +215,7 @@ export class FeedersGateway
               const timeDiffMs = Date.now() - lastSeen;
               const isTagNearby = timeDiffMs <= 15000;
               const isNightMode = this.isNightMode();
-              const isNightModeMock = true;
+              const isNightModeMock = false;
               console.log(
                 ' feeder should be opened',
                 isTagNearby && (isNightMode || isNightModeMock),
