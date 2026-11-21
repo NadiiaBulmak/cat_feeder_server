@@ -214,17 +214,20 @@ export class FeedersGateway
 
               const timeDiffMs = Date.now() - lastSeen;
               const isTagNearby = timeDiffMs <= 15000;
+              const isNightMode = this.isNightMode();
+              const isNightModeMock = true;
 
-              if (isTagNearby) {
+              if (isTagNearby && (isNightMode || isNightModeMock)) {
                 this.logger.log(
-                  `🟢 Action: OPEN | Trigger: LASER | Distance: ${data.distance ?? 'N/A'}mm | Tag: ${targetMac} | RSSI: ${currentRssi} dBm | LastSeen: ${(timeDiffMs / 1000).toFixed(1)}s ago`,
+                  `🟢 Action: OPEN | Trigger: LASER | NIGHT MODE ${isNightMode || isNightModeMock ? 'ACTIVE' : 'INACTIVE'} | Distance: ${data.distance ?? 'N/A'}mm | Tag: ${targetMac} | RSSI: ${currentRssi} dBm | LastSeen: ${(timeDiffMs / 1000).toFixed(1)}s ago`,
                 );
                 this.sendCommandToDevice(deviceId, 'OPEN', feederCat?.catId);
-              } else {
-                this.logger.warn(
-                  `🔴 Action: REJECT | Trigger: LASER | Distance: ${data.distance ?? 'N/A'}mm | Tag: ${targetMac} | LastSeen: ${(timeDiffMs / 1000).toFixed(1)}s ago`,
-                );
               }
+              // else {
+              //   this.logger.warn(
+              //     `🔴 Action: REJECT | Trigger: LASER | Distance: ${data.distance ?? 'N/A'}mm | Tag: ${targetMac} | LastSeen: ${(timeDiffMs / 1000).toFixed(1)}s ago`,
+              //   );
+              // }
             }
 
             if (data.event === 'CAT_LEFT') {
@@ -251,6 +254,17 @@ export class FeedersGateway
         break;
       }
     }
+  }
+
+  isNightMode(): boolean {
+    const kyivHourString = new Date().toLocaleString('en-US', {
+      timeZone: 'Europe/Kyiv',
+      hour: 'numeric',
+      hour12: false,
+    });
+    const currentHour = parseInt(kyivHourString, 10) % 24;
+
+    return currentHour >= 23 || currentHour < 8;
   }
 
   async requestDistance(deviceId: string): Promise<number> {
@@ -312,9 +326,7 @@ export class FeedersGateway
     feeder: FeederWithCats,
   ): Promise<FeederStateType> {
     const deviceId = feeder.deviceId;
-    const lastDistance = await this.requestDistance(deviceId).catch(
-      () => null,
-    );
+    const lastDistance = await this.requestDistance(deviceId).catch(() => null);
 
     const bleMac = feeder.feederCats[0]?.cat.bleMac;
     const targetMac = bleMac

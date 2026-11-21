@@ -1,5 +1,5 @@
 import { FeederState } from "@prisma/client";
-import { BleState } from "../interfaces/bleState.js";
+// import { BleState } from "../interfaces/bleState.js";
 
 export type FeederStateType = {
     name: string;
@@ -11,6 +11,11 @@ export type FeederStateType = {
     createdAt: Date;
     updatedAt: Date;
     lastDistance: number | null;
-    bleState: BleState;
+    bleState?: BleState;
     connectedDevices: string[];
   }
+
+  export interface BleState {
+  lastSeen: number;
+  rssi: number | null;
+}

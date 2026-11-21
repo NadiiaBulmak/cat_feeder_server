@@ -2,6 +2,7 @@ import {
   IsEmail,
   IsMACAddress,
   IsNotEmpty,
+  IsOptional,
   IsString,
   IsUUID,
 } from 'class-validator';
@@ -14,6 +15,7 @@ export class CreateFeederExtendDto extends CreateFeederDto {
 
   @IsNotEmpty()
   @IsMACAddress()
+  @IsOptional()
   bleMacAddress: string;
 
   @IsNotEmpty()
