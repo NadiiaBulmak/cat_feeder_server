@@ -216,6 +216,10 @@ export class FeedersGateway
               const isTagNearby = timeDiffMs <= 15000;
               const isNightMode = this.isNightMode();
               const isNightModeMock = true;
+              console.log(
+                ' feeder should be opened',
+                isTagNearby && (isNightMode || isNightModeMock),
+              );
 
               if (isTagNearby && (isNightMode || isNightModeMock)) {
                 this.logger.log(
@@ -223,11 +227,6 @@ export class FeedersGateway
                 );
                 this.sendCommandToDevice(deviceId, 'OPEN', feederCat?.catId);
               }
-              // else {
-              //   this.logger.warn(
-              //     `🔴 Action: REJECT | Trigger: LASER | Distance: ${data.distance ?? 'N/A'}mm | Tag: ${targetMac} | LastSeen: ${(timeDiffMs / 1000).toFixed(1)}s ago`,
-              //   );
-              // }
             }
 
             if (data.event === 'CAT_LEFT') {
