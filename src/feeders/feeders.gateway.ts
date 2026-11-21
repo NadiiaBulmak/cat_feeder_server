@@ -221,7 +221,7 @@ export class FeedersGateway
                 isTagNearby && (isNightMode || isNightModeMock),
               );
 
-              if (isTagNearby && (isNightMode || isNightModeMock)) {
+              if (isTagNearby || isNightMode || isNightModeMock) {
                 this.logger.log(
                   `🟢 Action: OPEN | Trigger: LASER | NIGHT MODE ${isNightMode || isNightModeMock ? 'ACTIVE' : 'INACTIVE'} | Distance: ${data.distance ?? 'N/A'}mm | Tag: ${targetMac} | RSSI: ${currentRssi} dBm | LastSeen: ${(timeDiffMs / 1000).toFixed(1)}s ago`,
                 );
