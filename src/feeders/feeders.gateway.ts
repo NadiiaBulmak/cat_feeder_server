@@ -38,7 +38,9 @@ export class FeedersGateway
 
   private readonly logger = new Logger(FeedersGateway.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+  ) {}
 
   async handleConnection(client: WebSocket, request: IncomingMessage) {
     try {
@@ -52,6 +54,20 @@ export class FeedersGateway
 
       const deviceId = rawDeviceId.trim();
       this.connectedDevices.set(deviceId, client);
+
+      const connectedFeeder = await this.prisma.feeder.findUnique({
+        where: { deviceId },
+        select: { id: true },
+      });
+
+      if (connectedFeeder) {
+        await this.prisma.feeder.update({
+          where: { id: connectedFeeder.id },
+          data: { isActive: true },
+        });
+
+      }
+
       this.logger.log(LOG_MESSAGES.deviceConnected(deviceId));
 
       const feeder = await this.prisma.feeder.findUnique({
@@ -201,8 +217,9 @@ export class FeedersGateway
             if (data.event === 'CAT_APPROACHED') {
               const feederCat = await this.prisma.feederCat.findFirst({
                 where: { feeder: { deviceId } },
-                include: { cat: true },
+                include: { cat: true, feeder: true },
               });
+              console.log('FeederCat:', feederCat);
 
               const targetMac = feederCat?.cat?.bleMac
                 ? feederCat.cat.bleMac.trim().toLowerCase()
@@ -215,15 +232,15 @@ export class FeedersGateway
               const timeDiffMs = Date.now() - lastSeen;
               const isTagNearby = timeDiffMs <= 15000;
               const isNightMode = this.isNightMode();
-              const isNightModeMock = false;
+              const isAutoMode = feederCat?.feeder?.isAutoMode ?? false;
               console.log(
                 ' feeder should be opened',
-                isTagNearby && (isNightMode || isNightModeMock),
+                isTagNearby || isNightMode || isAutoMode,
               );
 
-              if (isTagNearby || isNightMode || isNightModeMock) {
+              if (isTagNearby || isNightMode || isAutoMode) {
                 this.logger.log(
-                  `🟢 Action: OPEN | Trigger: LASER | NIGHT MODE ${isNightMode || isNightModeMock ? 'ACTIVE' : 'INACTIVE'} | Distance: ${data.distance ?? 'N/A'}mm | Tag: ${targetMac} | RSSI: ${currentRssi} dBm | LastSeen: ${(timeDiffMs / 1000).toFixed(1)}s ago`,
+                  `🟢 Action: OPEN | Trigger: LASER | AUTO MODE ${isNightMode || isAutoMode ? 'ACTIVE' : 'INACTIVE'} | Distance: ${data.distance ?? 'N/A'}mm | Tag: ${targetMac} | RSSI: ${currentRssi} dBm | LastSeen: ${(timeDiffMs / 1000).toFixed(1)}s ago`,
                 );
                 this.sendCommandToDevice(deviceId, 'OPEN', feederCat?.catId);
               }
@@ -245,10 +262,23 @@ export class FeedersGateway
     }
   }
 
-  handleDisconnect(client: WebSocket) {
+  async handleDisconnect(client: WebSocket) {
     for (const [deviceId, socket] of this.connectedDevices.entries()) {
       if (socket === client) {
         this.connectedDevices.delete(deviceId);
+
+        const connectedFeeder = await this.prisma.feeder.findUnique({
+          where: { deviceId },
+          select: { id: true },
+        });
+
+        if (connectedFeeder) {
+          await this.prisma.feeder.update({
+            where: { id: connectedFeeder.id },
+            data: { isActive: false },
+          });
+        }
+
         this.logger.log(LOG_MESSAGES.deviceDisconnected(deviceId));
         break;
       }

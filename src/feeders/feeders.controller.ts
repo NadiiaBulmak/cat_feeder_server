@@ -16,7 +16,7 @@ import {
 import type { Request, Response } from 'express';
 import { FeedersService } from './feeders.service.js';
 import { CreateFeederDto } from './dto/create-feeder.dto.js';
-import { FeederAction } from '../shared/enums.js';
+import { FeederAction, FeederMode } from '../shared/enums.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/strategy/jwt-auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -53,7 +53,7 @@ export class FeedersController {
   @UseGuards(JwtAuthGuard)
   @Get('me')
   findMany(@CurrentUser() user: { id: string }) {
-    return this.feedersService.getFeedersByUserId(user.id);
+    return this.feedersGateway.getFeedersStateExtended(user.id);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -64,9 +64,37 @@ export class FeedersController {
 
   @UseGuards(JwtAuthGuard)
   @Patch(':id/:action')
-  update(@Param('id') id: string, @Param('action') action: FeederAction) {
+  async update(
+    @Param('id') id: string,
+    @Param('action') action: FeederAction,
+  ) {
     this.logger.log(LOG_MESSAGES.feederUpdateRequested(id, action));
+
+    const feeder = await this.prisma.feeder.findUnique({ where: { id } });
+    if (!feeder) {
+      throw new InternalServerErrorException(ERROR_MESSAGES.feederNotFound);
+    }
+
+    const newState = action === 'open' ? 'OPEN' : 'CLOSED';
+    const commandSent = this.feedersGateway.sendCommandToDevice(
+      feeder.deviceId,
+      newState,
+    );
+
+    if (!commandSent) {
+      throw new InternalServerErrorException(
+        ERROR_MESSAGES.feederDeviceOffline,
+      );
+    }
+
     return this.feedersService.setFeederState(id, action);
+  }
+  
+  @UseGuards(JwtAuthGuard)
+  @Patch(':id/mode/:mode')
+  updateMode(@Param('id') id: string, @Param('mode') mode: FeederMode) {
+    this.logger.log(LOG_MESSAGES.feederUpdateMode(id, mode));
+    return this.feedersService.setFeederMode(id, mode);
   }
 
   @Delete(':id')

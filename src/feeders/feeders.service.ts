@@ -1,13 +1,11 @@
 import {
   Injectable,
   NotFoundException,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import { CreateFeederDto } from './dto/create-feeder.dto.js';
 import { FeederRepository } from './repository/feeders.repository.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { FeederAction, FeederState } from '../shared/enums.js';
-import { FeedersGateway } from './feeders.gateway.js';
+import { FeederAction, FeederMode, FeederState } from '../shared/enums.js';
 import { ERROR_MESSAGES } from '../shared/error-messages.js';
 import { LOG_MESSAGES } from '../shared/log-messages.js';
 import { CreateFeederExtendDto } from './dto/create-feeder-extended.dto.js';
@@ -17,7 +15,6 @@ export class FeedersService {
   constructor(
     private readonly feederRepository: FeederRepository,
     private readonly prisma: PrismaService,
-    private readonly gateway: FeedersGateway,
   ) {}
 
   create(createFeederDto: CreateFeederDto) {
@@ -151,6 +148,42 @@ export class FeedersService {
     return this.feederRepository.removeFeeder(id);
   }
 
+  async setFeederMode(id: string, mode: FeederMode) {
+    const feeder = await this.prisma.feeder.findUnique({
+      where: { id },
+    });
+
+    if (!feeder) {
+      throw new NotFoundException(ERROR_MESSAGES.feederNotFound);
+    }
+
+    const newMode = mode === FeederMode.AUTO_OPEN ? true : false;
+
+    const updatedFeeder = await this.prisma.feeder.update({
+      where: { id },
+      data: { isAutoMode: newMode },
+    });
+
+    return updatedFeeder;
+  }
+
+  async setFeederIsActive(id: string, isActive: boolean) {
+    const feeder = await this.prisma.feeder.findUnique({
+      where: { id },
+    });
+
+    if (!feeder) {
+      throw new NotFoundException(ERROR_MESSAGES.feederNotFound);
+    }
+
+    const updatedFeeder = await this.prisma.feeder.update({
+      where: { id },
+      data: { isActive },
+    });
+
+    return updatedFeeder;
+  }
+
   async setFeederState(id: string, action: FeederAction) {
     const feeder = await this.prisma.feeder.findUnique({
       where: { id },
@@ -163,15 +196,6 @@ export class FeedersService {
     const newState = action === 'open' ? FeederState.OPEN : FeederState.CLOSED;
     console.log(LOG_MESSAGES.feederStateChanged(newState));
 
-    const commandSent = this.gateway.sendCommandToDevice(
-      feeder.deviceId,
-      newState,
-    );
-
-    if (!commandSent) {
-      throw new ServiceUnavailableException(ERROR_MESSAGES.feederDeviceOffline);
-    }
-
     const updatedFeeder = await this.feederRepository.updateFeeder(
       id,
       newState,
@@ -181,12 +205,14 @@ export class FeedersService {
   }
 
   getFeedersByUserId(userId: string) {
-    // return this.feederRepository.findManyByUserId(userId);
-    return this.getFeedersByUserIdExtended(userId);
-  }
-
-  getFeedersByUserIdExtended(userId: string) {
-    return this.gateway.getFeedersStateExtended(userId);
+    return this.prisma.feeder.findMany({
+      where: {
+        userFeeders: {
+          some: { userId },
+        },
+      },
+      include: { feederCats: { include: { cat: true } } },
+    });
   }
 
   updateData(userId: string, catId: string, feederId: string) {

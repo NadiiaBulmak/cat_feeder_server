@@ -21,6 +21,8 @@ export const LOG_MESSAGES = {
   cameraPhotoReceiveFailed: 'Failed to receive photo from camera',
   feederUpdateRequested: (id: string, action: string) =>
     `Feeder update requested: [${id}], action [${action}]`,
+  feederUpdateMode: (id: string, mode : string) =>
+    `Feeder update requested: [${id}], mode [${mode}]`,
   snapshotCommandSent: (deviceId: string) =>
     `Snapshot command sent to camera [${deviceId}]`,
   snapshotRequestFailed: 'Failed to complete snapshot request',

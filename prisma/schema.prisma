@@ -55,6 +55,8 @@ model Feeder {
   id           String      @id @default(uuid())
   name         String
   deviceId     String      @unique
+  isAutoMode   Boolean     @default(false)
+  isActive     Boolean     @default(false)
   
   desiredState FeederState @default(CLOSED)
   actualState  FeederState @default(CLOSED)

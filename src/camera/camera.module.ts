@@ -1,4 +1,4 @@
-import { Module, forwardRef } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { CameraService } from './camera.service.js';
 import { CameraController } from './camera.controller.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
@@ -11,7 +11,7 @@ import { FeedersModule } from '../feeders/feeders.module.js';
     PrismaModule,
     AuthModule,
     StorageModule,
-    forwardRef(() => FeedersModule),
+    FeedersModule,
   ],
   controllers: [CameraController],
   providers: [CameraService],

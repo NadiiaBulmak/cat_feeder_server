@@ -8,6 +8,12 @@ export enum FeederAction {
   CLOSE = 'close',
 }
 
+export enum FeederMode {
+  AUTO_OPEN = 'auto_open',
+  DETECTIVE_OPEN = 'detective_open',
+  // CLOSE = 'close',
+}
+
 export enum EventType {
   UNKNOWN_CAT = 'UNKNOWN_CAT',
   CAT_APPROACHED='CAT_APPROACHED',

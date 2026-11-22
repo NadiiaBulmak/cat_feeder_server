@@ -1,6 +1,4 @@
 import {
-  forwardRef,
-  Inject,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -34,7 +32,6 @@ export class CameraService {
   });
 
   constructor(
-    @Inject(forwardRef(() => FeedersGateway))
     private readonly feedersGateway: Pick<
       FeedersGateway,
       'sendCommandToDevice'
