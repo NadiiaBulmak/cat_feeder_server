@@ -11,7 +11,6 @@ export enum FeederAction {
 export enum FeederMode {
   AUTO_OPEN = 'auto_open',
   DETECTIVE_OPEN = 'detective_open',
-  // CLOSE = 'close',
 }
 
 export enum EventType {

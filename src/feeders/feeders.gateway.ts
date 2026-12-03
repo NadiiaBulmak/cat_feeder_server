@@ -238,9 +238,9 @@ export class FeedersGateway
                 isTagNearby || isNightMode || isAutoMode,
               );
 
-              if (isTagNearby || isNightMode || isAutoMode) {
+              if (isTagNearby || isAutoMode) {
                 this.logger.log(
-                  `🟢 Action: OPEN | Trigger: LASER | AUTO MODE ${isNightMode || isAutoMode ? 'ACTIVE' : 'INACTIVE'} | Distance: ${data.distance ?? 'N/A'}mm | Tag: ${targetMac} | RSSI: ${currentRssi} dBm | LastSeen: ${(timeDiffMs / 1000).toFixed(1)}s ago`,
+                  `🟢 Action: OPEN | Trigger: LASER | AUTO MODE ${isAutoMode ? 'ACTIVE' : 'INACTIVE'} | Distance: ${data.distance ?? 'N/A'}mm | Tag: ${targetMac} | RSSI: ${currentRssi} dBm | LastSeen: ${(timeDiffMs / 1000).toFixed(1)}s ago`,
                 );
                 this.sendCommandToDevice(deviceId, 'OPEN', feederCat?.catId);
               }
